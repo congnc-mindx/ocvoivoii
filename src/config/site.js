@@ -28,5 +28,5 @@ export const pageTitles = {
   "/ecosystem": "Hệ sinh thái",
   "/articles": "Bài viết",
   "/faq": "Câu hỏi thường gặp",
-  "/feedback": "Khảo sát & đánh giá",
+  "/feedback": "Góp ý sau giải",
 };

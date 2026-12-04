@@ -4,13 +4,18 @@ import { db } from "../../firebase";
 import { communityError } from "./model";
 
 export default function useCommunitySessions(admin = false) {
-  const [state, setState] = useState({
-    loading: true,
-    items: [],
-    error: "",
-  });
+  const [state, setState] = useState(() =>
+    db
+      ? { loading: true, items: [], error: "" }
+      : {
+          loading: false,
+          items: [],
+          error: "Website chưa kết nối được dữ liệu giải đấu.",
+        },
+  );
 
   useEffect(() => {
+    if (!db) return undefined;
     const source = admin
       ? collection(db, "event_sessions")
       : query(collection(db, "event_sessions"), where("visible", "==", true));

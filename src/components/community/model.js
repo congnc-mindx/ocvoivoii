@@ -293,6 +293,12 @@ export function formatTime(value) {
   return value?.toDate
     ? value.toDate().toLocaleString("vi-VN", {
         timeZone: "Asia/Ho_Chi_Minh",
+        weekday: "long",
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
       })
     : "Đang xác nhận";
 }

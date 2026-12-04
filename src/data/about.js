@@ -6,7 +6,7 @@ export const milestones = [
     title: "Sự ra đời của Ocvoivoii và zWhis",
     dateLabel: "Tháng 2/2020",
     description:
-      "Tỉnh dậy sau cơn trầm cảm, mình bắt đầu dành nhiều thời gian hơn để lắng nghe những tiếng vọng từ bên trong và đi tìm lời giải cho câu hỏi Mình là ai?. Từ đó, zWhis và Ocvoivoii ra đời, mở ra những cách khác nhau để mình lưu lại dấu ấn ký ức của bản thân trên Internet.",
+      "Tỉnh dậy sau cơn trầm cảm, mình bắt đầu dành nhiều thời gian hơn để lắng nghe những tiếng vọng từ bên trong và đi tìm lời giải cho câu hỏi “Mình là ai?”. Từ đó, zWhis và Ocvoivoii ra đời, mở ra những cách khác nhau để mình lưu lại dấu ấn ký ức của bản thân trên Internet.",
     Icon: Music2,
   },
   {
@@ -30,7 +30,7 @@ export const milestones = [
     title: "Dần tìm được dấu ấn cá nhân",
     dateLabel: "Tháng 4/2026 — Hiện tại",
     description:
-      "Xuất phát từ mong muốn kết nối, trò chuyện trực tiếp với mọi người, mình thường xuyên lên sóng để chơi game, hát hò, kể chuyện, chia sẻ những trải nghiệm trong cuộc sống. Mình muốn mỗi người tham gia đều có một khoảnh khắc của riêng mình, còn cộng đồng có thêm những câu chuyện để nhắc lại sau mỗi mùa giải.",
+      "Xuất phát từ mong muốn kết nối, trò chuyện trực tiếp với mọi người, mình thường xuyên lên sóng để chơi game, hát hò, kể chuyện, chia sẻ những trải nghiệm trong cuộc sống.",
     Icon: Users,
   },
   {

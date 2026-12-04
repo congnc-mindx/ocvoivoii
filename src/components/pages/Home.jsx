@@ -1,21 +1,150 @@
 // src/pages/Home.jsx
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  ArrowRight,
-  Crosshair,
-  Gamepad2,
-  Play,
-  ShieldCheck,
-  Sparkles,
-  Trophy,
-  Users,
-} from "lucide-react";
+import { ArrowRight, Loader2, Play } from "lucide-react";
 import useYouTubeVideos from "../../hooks/useYouTubeVideos";
 import useBrands from "../../hooks/useBrands";
-import { getGamingChannels } from "../../data/ecosystem";
+import useCommunitySessions from "../community/useCommunitySessions";
+import { COMMUNITY_EVENTS } from "../community/model";
+import { defaultBrands, getGamingChannels } from "../../data/ecosystem";
 import ExternalLink from "../ExternalLink";
 import PlatformIcon from "../icons/PlatformIcon";
 import EcosystemPreview from "../ecosystem/EcosystemPreview";
+
+const TIME_ZONE = "Asia/Ho_Chi_Minh";
+
+function shortTime(value) {
+  if (!value?.toDate) return "Sắp chốt giờ";
+  return value
+    .toDate()
+    .toLocaleString("vi-VN", {
+      timeZone: TIME_ZONE,
+      weekday: "short",
+      day: "2-digit",
+      month: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+}
+
+function KeoBoard() {
+  const { items, loading, error } = useCommunitySessions();
+  const open = items.filter((session) => session.registrationOpen);
+
+  return (
+    <aside aria-labelledby="keo-heading" className="keo-board p-6 sm:p-8">
+      <h2 id="keo-heading" className="keo-board-title">
+        Bảng kèo
+      </h2>
+      <p className="mt-3 text-sm text-slate-400">
+        Các đợt đang nhận đăng ký, giờ Việt Nam.
+      </p>
+
+      {loading ? (
+        <p
+          role="status"
+          className="mt-6 flex items-center gap-2 text-sm text-slate-300"
+        >
+          <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+          Đang xem quán có kèo gì…
+        </p>
+      ) : error || !open.length ? (
+        <p className="mt-6 text-[0.9375rem] leading-7 text-slate-200">
+          {error
+            ? "Chưa tải được bảng kèo. Mở mục Giải đấu để xem trực tiếp."
+            : "Hôm nay quán chưa lên kèo mới. Theo dõi Discord và Facebook của Ốc để biết đợt tiếp theo."}
+        </p>
+      ) : (
+        <ul className="keo-list mt-4">
+          {open.slice(0, 4).map((session) => {
+            const event = COMMUNITY_EVENTS.find(
+              (item) => item.id === session.eventId,
+            );
+            return (
+              <li key={session.id}>
+                <Link
+                  to={`/register?dot=${encodeURIComponent(session.id)}`}
+                  className="keo-row"
+                >
+                  <span className="keo-name">
+                    {session.title}
+                    {event?.subtitle && <small>{event.subtitle}</small>}
+                  </span>
+                  <span aria-hidden="true" className="keo-leader" />
+                  <span className="keo-time">{shortTime(session.startsAt)}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <Link to="/register" className="btn-primary mt-6 w-full">
+        {open.length ? "Ghi tên lên sàn" : "Xem trang giải đấu"}
+      </Link>
+    </aside>
+  );
+}
+
+function VideoCard({ video, featured }) {
+  const [playing, setPlaying] = useState(false);
+  const published = new Date(video.publishedAt);
+  const thumb = `https://i.ytimg.com/vi/${video.id}/${featured ? "sddefault" : "hqdefault"}.jpg`;
+
+  return (
+    <article
+      className={`min-w-0 ${featured ? "md:col-span-2 lg:row-span-2" : ""}`}
+    >
+      <div className="relative aspect-video overflow-hidden rounded-lg bg-slate-900">
+        {playing ? (
+          <iframe
+            src={`https://www.youtube-nocookie.com/embed/${video.id}?autoplay=1`}
+            title={video.title}
+            referrerPolicy="strict-origin-when-cross-origin"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowFullScreen
+            className="absolute inset-0 h-full w-full border-0"
+          />
+        ) : (
+          <button
+            type="button"
+            onClick={() => setPlaying(true)}
+            className="video-facade"
+          >
+            <img
+              src={thumb}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              onError={(event) => {
+                if (featured && !event.currentTarget.dataset.fallback) {
+                  event.currentTarget.dataset.fallback = "1";
+                  event.currentTarget.src = `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`;
+                }
+              }}
+              className="h-full w-full object-cover"
+            />
+            <span className="video-play">
+              <Play aria-hidden="true" className="h-4 w-4 fill-current" />
+              Phát video
+              <span className="sr-only">: {video.title}</span>
+            </span>
+          </button>
+        )}
+      </div>
+      <p className="mt-3 text-sm text-slate-400">
+        <time dateTime={video.publishedAt}>
+          {published.toLocaleDateString("vi-VN", { timeZone: TIME_ZONE })}
+        </time>
+      </p>
+      <h3
+        className={`mt-1 text-white ${featured ? "text-xl leading-8 font-bold sm:text-2xl sm:leading-9" : "text-base leading-7 font-semibold"}`}
+      >
+        {video.title}
+      </h3>
+    </article>
+  );
+}
 
 export default function Home() {
   const { brands } = useBrands();
@@ -26,228 +155,136 @@ export default function Home() {
     error: videosError,
     retry: retryVideos,
   } = useYouTubeVideos();
-  const socialChannels = getGamingChannels(brands);
+  const socialChannels = getGamingChannels(
+    brands.length ? brands : defaultBrands,
+  );
   const youtube = socialChannels.find((channel) => channel.id === "youtube");
+  const follow = socialChannels.filter((channel) => channel.url);
 
   return (
     <>
-      <section
-        aria-labelledby="home-heading"
-        className="relative isolate overflow-hidden"
-      >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-10"
-        >
-          <div className="hero-grid absolute inset-0" />
-          <div className="absolute -left-36 top-0 h-96 w-96 rounded-full bg-purple-600/20 blur-3xl" />
-          <div className="absolute -right-32 bottom-0 h-96 w-96 rounded-full bg-cyan-500/10 blur-3xl" />
-        </div>
-
-        <div className="page-container home-hero grid items-start gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-12">
+      <section aria-labelledby="home-heading">
+        <div className="page-container home-hero grid items-center gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-16">
           <div>
-            <span className="status-badge">
-              <span aria-hidden="true" className="relative flex h-2 w-2">
-                <span className="absolute h-full w-full animate-ping rounded-full bg-cyan-300 opacity-50 motion-reduce:animate-none" />
-                <span className="relative h-2 w-2 rounded-full bg-cyan-300" />
-              </span>
-              Mùa giải mới đang khởi tranh
-            </span>
+            <p className="eyebrow">Ocvoivoii Gaming và Hang Ocvoivoii</p>
 
-            <p className="eyebrow mt-5">Chào mừng đến với Ocvoivoii</p>
-
-            <h1
-              id="home-heading"
-              className="home-hero-title font-black leading-[1.1] tracking-tight text-white"
-            >
+            <h1 id="home-heading" className="home-hero-title">
               Chơi hết mình.
               <br />
-              <span className="gradient-text">Vui hết cỡ.</span>
+              Vui hết cỡ.
             </h1>
 
-            <p className="mt-5 max-w-xl text-base leading-7 text-slate-400">
-              Từ những pha xử lý khó đỡ đến các trận đấu căng thẳng. Cùng Ốc
-              khám phá game, kết nối đồng đội và tạo nên những khoảnh khắc đáng
-              nhớ.
+            <p className="mt-6 max-w-xl text-lg leading-8 text-slate-300">
+              Ốc livestream VALORANT, mở giải cỏ Ốc Thượng Đài và rủ cả khung
+              chat cùng lên kèo. Thắng thua tính sau, chơi đẹp là trước.
             </p>
 
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link to="/register" className="btn-primary">
-                Đăng ký ngay
-                <ArrowRight aria-hidden="true" className="h-5 w-5" />
+                Đăng ký giải đấu
               </Link>
               <Link to="/rules" className="btn-secondary">
-                Xem quy chế giải
+                Đọc quy chế giải
               </Link>
             </div>
 
-            <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-3 text-sm text-slate-400">
-              <li className="inline-flex items-center gap-2">
-                <Gamepad2
-                  aria-hidden="true"
-                  className="h-4 w-4 text-cyan-300"
-                />
-                Cùng chơi game
-              </li>
-              <li className="inline-flex items-center gap-2">
-                <Users aria-hidden="true" className="h-4 w-4 text-purple-300" />
-                Cùng kết nối
-              </li>
-              <li className="inline-flex items-center gap-2">
-                <ShieldCheck
-                  aria-hidden="true"
-                  className="h-4 w-4 text-cyan-300"
-                />
-                Cùng chơi đẹp
-              </li>
-            </ul>
+            {follow.length > 0 && (
+              <div className="mt-10 flex flex-wrap items-center gap-x-4 gap-y-3">
+                <p className="text-sm text-slate-400">Theo dõi Ốc</p>
+                <ul className="flex flex-wrap gap-2">
+                  {follow.map((channel) => (
+                    <li key={channel.id}>
+                      <a
+                        href={channel.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="social-icon-link"
+                        title={channel.label}
+                      >
+                        <PlatformIcon platform={channel.id} className="h-5 w-5" />
+                        <span className="sr-only">
+                          {channel.label} (mở trong tab mới)
+                        </span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
 
-          <div className="relative w-full max-w-md lg:justify-self-end">
-            <div
-              aria-hidden="true"
-              className="absolute -inset-5 rounded-full bg-purple-500/15 blur-3xl"
-            />
+          <KeoBoard />
+        </div>
+      </section>
 
-            <div className="glass-panel relative overflow-hidden p-6 sm:p-7">
-              <div className="flex items-center justify-between gap-4">
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-slate-400">
-                  Đấu trường cộng đồng
-                </p>
-                <Sparkles
-                  aria-hidden="true"
-                  className="h-5 w-5 text-cyan-300"
-                />
-              </div>
-
-              <div
-                aria-hidden="true"
-                className="relative my-5 flex h-36 items-center justify-center"
-              >
-                <div className="absolute h-32 w-32 rotate-12 rounded-[2.5rem] border border-purple-400/30 bg-purple-500/5" />
-                <div className="absolute h-32 w-32 -rotate-12 rounded-[2.5rem] border border-cyan-300/25 bg-cyan-400/5" />
-                <div className="flex h-24 w-24 items-center justify-center rounded-3xl border border-purple-300/30 bg-gradient-to-br from-purple-500/25 to-cyan-400/10 shadow-[0_0_60px_rgba(168,85,247,0.2)]">
-                  <Trophy
-                    className="h-12 w-12 text-purple-200"
-                    strokeWidth={1.5}
-                  />
-                </div>
-                <Crosshair className="absolute right-2 top-1 h-7 w-7 text-cyan-300/70" />
-              </div>
-
-              <p className="text-sm font-bold tracking-[0.15em] text-cyan-300">
-                ỐC THƯỢNG ĐÀI
-              </p>
-              <h2 className="mt-3 text-2xl font-black leading-tight text-white">
-                Kèo đã lên.
-                <br />
-                Bạn sẵn sàng chưa?
+      <section
+        id="videos"
+        aria-labelledby="videos-heading"
+        className="border-t border-white/10"
+      >
+        <div className="page-container py-16 lg:py-20">
+          <div className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+            <div>
+              <h2 id="videos-heading" className="section-title">
+                Video mới trên kênh
               </h2>
-              <p className="mt-4 text-sm leading-7 text-slate-400">
-                Đánh đơn hay cùng đồng đội, hãy mang tinh thần chơi đẹp. Phần
-                còn lại để những trận đấu lên tiếng.
+              <p className="mt-3 max-w-xl text-slate-400">
+                Những trận đấu và khoảnh khắc mới nhất của Ocvoivoii Gaming.
               </p>
-              <Link
-                to="/register"
-                className="btn-secondary mt-5 w-full justify-between"
-              >
-                Giành một chỗ trên sàn đấu
-                <ArrowRight aria-hidden="true" className="h-5 w-5" />
-              </Link>
             </div>
+
+            <ExternalLink
+              href={channelUrl || youtube?.url}
+              className="btn-secondary shrink-0"
+            >
+              <PlatformIcon platform="youtube" className="h-5 w-5" />
+              Mở kênh YouTube
+            </ExternalLink>
           </div>
+
+          {videosLoading && (
+            <p role="status" className="text-sm text-slate-400">
+              Đang tải video mới…
+            </p>
+          )}
+
+          {videosError && (
+            <div role="alert" className="notice notice-error mb-6">
+              <p>{videosError}</p>
+              <button
+                type="button"
+                onClick={retryVideos}
+                className="btn-secondary mt-3"
+              >
+                Tải lại video
+              </button>
+            </div>
+          )}
+
+          {videos.length > 0 && (
+            <div className="grid gap-x-6 gap-y-10 md:grid-cols-2 lg:grid-cols-3">
+              {videos.map((video, index) => (
+                <VideoCard
+                  key={video.id}
+                  video={video}
+                  featured={index === 0 && videos.length > 2}
+                />
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
       <EcosystemPreview />
 
-      <section
-        id="videos"
-        aria-labelledby="videos-heading"
-        className="page-container py-16 lg:py-20"
-      >
-        <div className="mb-8 flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
+      <section className="border-t border-white/10">
+        <div className="page-container flex flex-col justify-between gap-5 py-12 sm:flex-row sm:items-center">
           <div>
-            <p className="eyebrow">Bật lên và tận hưởng</p>
-            <h2 id="videos-heading" className="section-title">
-              Video mới từ Ocvoivoii Gaming
+            <h2 className="font-display text-3xl font-extrabold text-white">
+              Ai đứng sau những chiếc kèo?
             </h2>
-            <p className="mt-3 text-sm leading-7 text-slate-400">
-              Những video mới nhất từ kênh của Ốc, được cập nhật tự động.
-            </p>
-          </div>
-
-          <ExternalLink
-            href={channelUrl || youtube?.url}
-            className="btn-secondary shrink-0"
-          >
-            <PlatformIcon
-              platform="youtube"
-              className="h-5 w-5 text-cyan-300"
-            />
-            Kênh YouTube của Ốc
-          </ExternalLink>
-        </div>
-        {videosLoading && (
-          <p role="status" className="mb-6 text-sm text-slate-400">
-            Đang tải video mới…
-          </p>
-        )}
-
-        {videosError && (
-          <div role="alert" className="glass-panel mb-6 p-5">
-            <p className="text-sm leading-7 text-slate-300">{videosError}</p>
-
-            <button
-              type="button"
-              onClick={retryVideos}
-              className="btn-secondary mt-4"
-            >
-              Thử tải lại
-            </button>
-          </div>
-        )}
-
-        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-          {videos.map((video) => (
-            <article
-              key={video.id}
-              className="glass-panel card-hover overflow-hidden"
-            >
-              <div className="aspect-video bg-slate-950">
-                <iframe
-                  src={`https://www.youtube-nocookie.com/embed/${video.id}`}
-                  title={video.title}
-                  loading="lazy"
-                  referrerPolicy="strict-origin-when-cross-origin"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                  allowFullScreen
-                  className="h-full w-full border-0"
-                />
-              </div>
-              <div className="p-5">
-                <p className="flex items-center gap-2 text-xs font-medium text-purple-300">
-                  <Play aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-                  Đăng ngày{" "}
-                  {new Date(video.publishedAt).toLocaleDateString("vi-VN", {
-                    timeZone: "Asia/Ho_Chi_Minh",
-                  })}
-                </p>
-                <h3 className="mt-3 text-lg font-bold leading-7 text-white">
-                  {video.title}
-                </h3>
-              </div>
-            </article>
-          ))}
-        </div>
-
-        <div className="glass-panel mt-12 flex flex-col justify-between gap-6 p-7 sm:flex-row sm:items-center">
-          <div>
-            <h3 className="text-xl font-bold text-white">
-              Muốn biết người đứng sau những chiếc kèo?
-            </h3>
-            <p className="mt-2 text-sm leading-7 text-slate-400">
-              Ghé xem hành trình, câu chuyện và góc làm việc của Ốc.
+            <p className="mt-2 text-slate-400">
+              Hành trình, câu cửa miệng và góc máy của Ốc.
             </p>
           </div>
           <Link to="/about" className="btn-secondary shrink-0">

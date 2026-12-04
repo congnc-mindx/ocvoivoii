@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useSearchParams } from "react-router-dom";
 import { addDoc, collection, serverTimestamp } from "firebase/firestore";
-import { Loader2 } from "lucide-react";
+import { CheckCircle2, Loader2 } from "lucide-react";
 import { db } from "../../firebase";
 import Fields from "./Fields";
 import PageLayout from "../PageLayout";
@@ -84,7 +84,8 @@ function SessionForm({ session, feedback }) {
     setErrors(problems);
 
     if (Object.keys(problems).length) {
-      form.current?.elements.namedItem(Object.keys(problems)[0])?.focus();
+      const first = form.current?.elements.namedItem(Object.keys(problems)[0]);
+      (first instanceof RadioNodeList ? first[0] : first)?.focus?.();
       return;
     }
 
@@ -143,32 +144,37 @@ function SessionForm({ session, feedback }) {
         ref={success}
         tabIndex={-1}
         role="status"
-        className="glass-panel p-8 text-center"
+        className="glass-panel p-6 sm:p-8"
       >
-        <h2 className="text-2xl font-black text-cyan-300">
-          Đã nhận {feedback ? "góp ý" : "đăng ký"} của bạn!
+        <CheckCircle2 aria-hidden="true" className="h-8 w-8 text-emerald-300" />
+        <h2 className="mt-4 font-display text-3xl font-extrabold text-white">
+          Đã nhận {feedback ? "góp ý" : "đăng ký"} của bạn
         </h2>
 
-        <p className="mt-4 text-sm leading-7 text-slate-300">
+        <p className="mt-3 max-w-[60ch] leading-7 text-slate-300">
           {feedback
             ? "Cảm ơn bạn đã giúp Ốc Thượng Đài tốt hơn."
             : "BTC sẽ kiểm tra thông tin. Thông báo này chưa phải xác nhận suất chính thức."}
         </p>
 
-        <p className="my-6 break-all text-sm text-slate-400">
-          Mã biên nhận: {receipt}
+        <p className="my-6 text-sm text-slate-400">
+          Mã biên nhận{" "}
+          <span className="break-all font-mono text-slate-200 select-all">
+            {receipt}
+          </span>
+          . Chụp lại mã này nếu cần đối chiếu với BTC.
         </p>
 
         <button
           type="button"
-          className="btn-primary"
+          className="btn-secondary"
           onClick={() => {
             setReceipt("");
             setValues({});
             setErrors({});
           }}
         >
-          Gửi biểu mẫu mới
+          {feedback ? "Gửi thêm một góp ý" : "Gửi thêm một đăng ký"}
         </button>
       </div>
     );
@@ -179,21 +185,25 @@ function SessionForm({ session, feedback }) {
       ref={form}
       onSubmit={submit}
       noValidate
-      className="glass-panel space-y-6 p-6 sm:p-8"
+      id="session-form"
+      className="glass-panel scroll-mt-24 space-y-6 p-5 sm:p-8"
       aria-busy={busy}
     >
-      <h2 className="text-2xl font-black">{session.title}</h2>
+      <div>
+        <h2 className="font-display text-3xl font-extrabold text-white sm:text-4xl">
+          {session.title}
+        </h2>
+        <p className="mt-2 text-sm text-slate-400">
+          Lịch thi đấu: {formatTime(session.startsAt)} (giờ Việt Nam)
+        </p>
+      </div>
 
-      <p className="text-sm text-slate-400">
-        Lịch: {formatTime(session.startsAt)} · Giờ Việt Nam
-      </p>
-
-      <p className="whitespace-pre-wrap text-sm leading-7 text-slate-300">
+      <p className="whitespace-pre-wrap leading-7 text-slate-300">
         {session.rulesSummary}
       </p>
 
       {!feedback && event?.kind === "tournament" && (
-        <div className="rounded-xl border border-cyan-400/25 bg-cyan-400/5 p-4 text-sm leading-7">
+        <div className="notice space-y-2">
           Điều kiện xét cấp role <strong>Ốc Tráng Sĩ</strong>: level Discord tối
           thiểu <strong>{session.minimumDiscordLevel}</strong>, áp dụng theo quy
           chế {session.rulesVersion}.
@@ -205,28 +215,32 @@ function SessionForm({ session, feedback }) {
             to={event.rulesPath}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-cyan-300 underline"
+            className="text-link"
           >
-            Đọc quy chế giải đấu
+            Đọc quy chế giải đấu (tab mới, form vẫn giữ nguyên)
           </Link>
         </div>
       )}
 
       {!feedback && session.eventId === EVENT_IDS.NIGHT_MARKET && (
-        <p className="rounded-xl border border-purple-400/25 p-4 text-sm leading-7 text-purple-200">
+        <p className="notice notice-error">
           Bạn tự đăng nhập và chia sẻ màn hình qua Discord. Không gửi tài khoản,
           mật khẩu, mã OTP hoặc mã khôi phục trong biểu mẫu.
         </p>
       )}
 
       {!open && (
-        <p role="alert" className="text-amber-300">
+        <p role="alert" className="notice">
           Đợt này đã đóng nhận biểu mẫu.
         </p>
       )}
 
       <fieldset disabled={busy || !open} className="min-w-0 space-y-6">
         <legend className="sr-only">Thông tin biểu mẫu</legend>
+
+        <p className="text-sm text-slate-400">
+          Ô có dấu <span className="text-rose-300">*</span> là bắt buộc.
+        </p>
 
         <Fields
           fields={fields}
@@ -235,7 +249,7 @@ function SessionForm({ session, feedback }) {
           onChange={change}
         />
 
-        <p className="text-xs leading-6 text-slate-400">
+        <p className="text-sm leading-6 text-slate-400">
           Thông tin được gửi riêng đến BTC để xử lý{" "}
           {feedback ? "góp ý" : "đăng ký"}. Không nhập thông tin bảo mật tài
           khoản.
@@ -255,7 +269,7 @@ function SessionForm({ session, feedback }) {
       </fieldset>
 
       {error && (
-        <p role="alert" className="text-sm leading-7 text-rose-300">
+        <p role="alert" className="notice notice-error">
           {error}
         </p>
       )}
@@ -273,8 +287,8 @@ function SessionForm({ session, feedback }) {
 
 export default function CommunityPortal({ feedback = false }) {
   const { items, loading, error } = useCommunitySessions();
-
-  const [selectedId, setSelectedId] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [pickedId, setPickedId] = useState(() => searchParams.get("dot") ?? "");
 
   const sessions = items.filter((session) =>
     feedback
@@ -282,92 +296,135 @@ export default function CommunityPortal({ feedback = false }) {
       : session.registrationOpen,
   );
 
-  const selected = sessions.find((session) => session.id === selectedId);
+  const selected =
+    sessions.find((session) => session.id === pickedId) ??
+    (sessions.length === 1 ? sessions[0] : undefined);
+
+  function pick(id) {
+    setPickedId(id);
+    const next = new URLSearchParams(searchParams);
+    next.set("dot", id);
+    setSearchParams(next, { replace: true, preventScrollReset: true });
+    if (window.matchMedia("(max-width: 1023px)").matches) {
+      window.requestAnimationFrame(() =>
+        document
+          .getElementById("session-form")
+          ?.scrollIntoView({ block: "start" }),
+      );
+    }
+  }
 
   return (
     <PageLayout
-      eyebrow="Hang Ocvoivoii · Cùng chơi, cùng lớn"
-      title={feedback ? "Khảo sát & đánh giá Ốc Thượng Đài" : "Chọn kèo. Ghi tên. Lên sàn."}
-      description={feedback
-        ? "Chia sẻ trải nghiệm để BTC cải thiện các giải Ốc Thượng Đài tiếp theo."
-        : "Chọn một đợt đang mở để tham gia hoạt động cùng cộng đồng."}
+      title={feedback ? "Góp ý cho Ốc Thượng Đài" : "Chọn kèo. Ghi tên. Lên sàn."}
+      description={
+        feedback
+          ? "Chia sẻ trải nghiệm để BTC làm các giải Ốc Thượng Đài sau tốt hơn."
+          : "Chọn một đợt đang mở, điền thông tin và chờ BTC xác nhận suất."
+      }
       actions={
-        <nav aria-label="Hoạt động cộng đồng" className="flex flex-wrap gap-2">
-          <NavLink to="/register" end className={({ isActive }) => `nav-link ${isActive ? "nav-link-active" : ""}`}>
-            Đăng ký hoạt động
+        <nav aria-label="Hoạt động cộng đồng" className="segmented">
+          <NavLink
+            to="/register"
+            end
+            className={({ isActive }) =>
+              `nav-link ${isActive ? "nav-link-active" : ""}`
+            }
+          >
+            Đăng ký tham gia
           </NavLink>
-          <NavLink to="/feedback" end className={({ isActive }) => `nav-link ${isActive ? "nav-link-active" : ""}`}>
-            Gửi đánh giá giải đấu
+          <NavLink
+            to="/feedback"
+            end
+            className={({ isActive }) =>
+              `nav-link ${isActive ? "nav-link-active" : ""}`
+            }
+          >
+            Gửi góp ý sau giải
           </NavLink>
         </nav>
       }
     >
       {loading && (
-        <p role="status">
-          Đang tải các đợt hoạt động. Nếu chờ lâu, hãy kiểm tra mạng và tải lại
-          trang.
+        <p role="status" className="flex items-center gap-2 text-slate-300">
+          <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+          Đang tải các đợt hoạt động…
         </p>
       )}
 
       {error && (
-        <p role="alert" className="text-rose-300">
+        <p role="alert" className="notice notice-error max-w-2xl">
           {error}
         </p>
       )}
 
       {!loading && !error && sessions.length === 0 && (
-        <p className="glass-panel p-6">
-          Hiện chưa có đợt {feedback ? "khảo sát" : "đăng ký"} đang mở. Theo dõi
-          thông báo tiếp theo của Ốc nhé.
-        </p>
+        <div className="glass-panel max-w-2xl p-6 sm:p-8">
+          <h2 className="font-display text-3xl font-extrabold text-white">
+            {feedback ? "Chưa mở góp ý" : "Chưa có đợt nào đang mở"}
+          </h2>
+          <p className="mt-3 leading-7 text-slate-300">
+            {feedback
+              ? "Biểu mẫu góp ý sẽ mở sau mỗi giải. Theo dõi Discord của Hang Ocvoivoii để nhận thông báo."
+              : "Đợt đăng ký tiếp theo sẽ được thông báo trên Discord và Facebook của Ốc. Trong lúc chờ, đọc trước quy chế để sẵn sàng lên sàn."}
+          </p>
+          <Link to="/rules" className="btn-secondary mt-6">
+            Đọc quy chế giải
+          </Link>
+        </div>
       )}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[320px_1fr]">
-        <div className="space-y-3">
-          {sessions.map((session) => (
-            <button
-              key={session.id}
-              type="button"
-              aria-pressed={session.id === selectedId}
-              onClick={() => setSelectedId(session.id)}
-              className={`glass-panel w-full p-5 text-left transition hover:border-cyan-400/50 ${
-                selectedId === session.id
-                  ? "border-cyan-400 ring-1 ring-cyan-400/40"
-                  : ""
-              }`}
-            >
-              <span className="block text-xs text-cyan-300">
-                {
-                  COMMUNITY_EVENTS.find((event) => event.id === session.eventId)
-                    ?.title
-                }
-              </span>
+      {sessions.length > 0 && (
+        <div className="grid items-start gap-6 lg:grid-cols-[19rem_minmax(0,1fr)] lg:gap-8">
+          <div>
+            <h2 className="mb-3 text-sm font-semibold text-slate-400">
+              {sessions.length > 1
+                ? `${sessions.length} đợt đang mở`
+                : "Đợt đang mở"}
+            </h2>
+            <ul className="space-y-2">
+              {sessions.map((session) => (
+                <li key={session.id}>
+                  <button
+                    type="button"
+                    aria-pressed={session.id === selected?.id}
+                    onClick={() => pick(session.id)}
+                    className="session-option"
+                  >
+                    <span className="block text-sm text-cyan-300">
+                      {
+                        COMMUNITY_EVENTS.find(
+                          (event) => event.id === session.eventId,
+                        )?.title
+                      }
+                    </span>
+                    <span className="mt-1 block font-semibold text-white">
+                      {session.title}
+                    </span>
+                    <span className="mt-1 block text-sm text-slate-400">
+                      {formatTime(session.startsAt)}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
 
-              <span className="mt-2 block font-bold">{session.title}</span>
-
-              <span className="mt-2 block text-xs text-slate-400">
-                {formatTime(session.startsAt)}
-              </span>
-            </button>
-          ))}
-        </div>
-
-        <div className="min-w-0">
-          {selected ? (
-            <SessionForm
-              key={`${selected.id}-${selected.rulesVersion}-${feedback}`}
-              session={selected}
-              feedback={feedback}
-            />
-          ) : (
-            sessions.length > 0 && (
-              <p className="glass-panel p-8 text-slate-300">
-                Chọn một đợt hoạt động để bắt đầu.
+          <div className="min-w-0">
+            {selected ? (
+              <SessionForm
+                key={`${selected.id}-${selected.rulesVersion}-${feedback}`}
+                session={selected}
+                feedback={feedback}
+              />
+            ) : (
+              <p className="glass-panel p-6 text-slate-300 sm:p-8">
+                Chọn một đợt trong danh sách để mở biểu mẫu.
               </p>
-            )
-          )}
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </PageLayout>
   );
 }

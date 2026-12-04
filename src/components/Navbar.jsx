@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { ChevronDown, Gamepad2, Menu, X } from "lucide-react";
+import { ChevronDown, Menu, X } from "lucide-react";
 import PlayerAccess from "./player/PlayerAccess";
+import BrandMark, { Wordmark } from "./BrandMark";
 import { headerNavigation } from "../config/site";
 
 const linkClass = ({ isActive }) =>
@@ -55,7 +56,7 @@ function NavigationGroup({ label, items, pathname, onNavigate }) {
       <ul
         id={panelId}
         hidden={!expanded}
-        className="ml-4 mt-1 space-y-1 rounded-xl border border-white/10 bg-slate-900 p-1.5 min-[1100px]:absolute min-[1100px]:top-full min-[1100px]:left-0 min-[1100px]:ml-0 min-[1100px]:mt-2 min-[1100px]:min-w-52 min-[1100px]:shadow-xl min-[1100px]:shadow-black/40"
+        className="ml-4 mt-1 space-y-1 rounded-lg border border-white/10 bg-slate-900 p-1.5 min-[1100px]:absolute min-[1100px]:top-full min-[1100px]:left-0 min-[1100px]:ml-0 min-[1100px]:mt-2 min-[1100px]:min-w-52 min-[1100px]:shadow-xl min-[1100px]:shadow-black/40"
       >
         {items.map(({ to, label: itemLabel }) => (
           <li key={to}>
@@ -131,25 +132,20 @@ export default function Navbar() {
   return (
     <header
       ref={headerRef}
-      className="sticky top-0 z-50 border-b border-white/10 bg-slate-950/85 backdrop-blur-xl"
+      className="sticky top-0 z-50 border-b border-white/10 bg-slate-950/95 backdrop-blur-md"
     >
       <div className="page-container site-nav-row flex items-center justify-between gap-2 sm:gap-4">
         <Link
           to="/"
-          aria-label="Ocvoivoii — Trang chủ"
+          aria-label="Ocvoivoii, về trang chủ"
           onClick={() => setOpenKey(null)}
-          className="flex shrink-0 items-center gap-3 rounded-xl"
+          className="flex shrink-0 items-center gap-2.5 rounded-lg"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl sm:h-11 sm:w-11 border border-purple-400/30 bg-purple-500/15 text-purple-300">
-            <Gamepad2 aria-hidden="true" className="h-6 w-6" />
-          </span>
-          <span className="text-base font-black tracking-tight sm:text-xl text-white">
-            Ocvoi<span className="text-cyan-300">voii</span>
-            <span className="text-purple-400">.</span>
-          </span>
+          <BrandMark className="h-9 w-9 sm:h-10 sm:w-10" />
+          <Wordmark />
         </Link>
         <nav aria-label="Điều hướng chính" className="hidden min-[1100px]:block">
-          <ul className="flex items-center gap-1">
+          <ul className="flex items-center gap-0.5">
             <NavigationLinks key={location.key} pathname={pathname} />
           </ul>
         </nav>
@@ -162,7 +158,7 @@ export default function Navbar() {
             aria-controls="mobile-navigation"
             aria-label={open ? "Đóng menu điều hướng" : "Mở menu điều hướng"}
             onClick={() => setOpenKey(open ? null : location.key)}
-            className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-white min-[1100px]:hidden"
+            className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/15 text-white hover:border-cyan-300 min-[1100px]:hidden"
           >
             {open ? (
               <X aria-hidden="true" className="h-5 w-5" />
@@ -176,9 +172,9 @@ export default function Navbar() {
         id="mobile-navigation"
         aria-label="Điều hướng trên điện thoại"
         hidden={!open}
-        className="max-h-[calc(100dvh-var(--site-nav-height)-1px)] overflow-y-auto border-t border-white/10 bg-slate-950 px-5 py-4 min-[1100px]:hidden"
+        className="max-h-[calc(100dvh-var(--site-nav-height)-1px)] overflow-y-auto border-t border-white/10 bg-slate-950 py-4 min-[1100px]:hidden"
       >
-        <ul className="mx-auto flex max-w-7xl flex-col gap-2">
+        <ul className="page-container flex flex-col gap-1">
           {open && (
             <NavigationLinks
               key={location.key}

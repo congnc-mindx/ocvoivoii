@@ -1,7 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
 import useBrands from "../../hooks/useBrands";
-import BrandCard from "./BrandCard";
 
 export default function EcosystemPreview() {
   const { brands, loading, error } = useBrands();
@@ -10,42 +8,51 @@ export default function EcosystemPreview() {
     <section
       id="ecosystem"
       aria-labelledby="ecosystem-heading"
-      className="page-container py-12"
+      className="border-t border-white/10"
     >
-      <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-        <div>
-          <p className="eyebrow">Ngoài những trận game</p>
-          <h2 id="ecosystem-heading" className="section-title">
-            Ốc còn đi đâu, làm gì?
-          </h2>
-          <p className="mt-4 max-w-xl text-sm leading-7 text-slate-400">
-            Những chuyến đi, âm nhạc và các dự án mang dấu ấn riêng của Ốc.
+      <div className="page-container py-16 lg:py-20">
+        <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+          <div>
+            <h2 id="ecosystem-heading" className="section-title">
+              Ngoài game, Ốc còn làm gì?
+            </h2>
+            <p className="mt-3 max-w-xl text-slate-400">
+              Những chuyến đi, âm nhạc và các dự án mang dấu ấn riêng của Ốc.
+            </p>
+          </div>
+          <Link to="/ecosystem" className="btn-secondary shrink-0">
+            Xem toàn bộ hệ sinh thái
+          </Link>
+        </div>
+
+        {loading ? (
+          <p role="status" className="mt-8 text-sm text-slate-400">
+            Đang tải các nhánh của Ốc…
           </p>
-        </div>
-        <Link to="/ecosystem" className="btn-secondary shrink-0">
-          Toàn bộ hệ sinh thái
-          <ArrowRight aria-hidden="true" className="h-4 w-4" />
-        </Link>
+        ) : error || !featured.length ? (
+          <p className="mt-8 text-sm text-slate-400">
+            Danh mục đang được cập nhật. Ghé lại sau nhé.
+          </p>
+        ) : (
+          <ul className="mt-10 grid border-t border-white/10 md:grid-cols-2 md:gap-x-10">
+            {featured.map((brand) => (
+              <li key={brand.id} className="border-b border-white/10">
+                <Link
+                  to={{ pathname: "/ecosystem", hash: `#${brand.id}` }}
+                  className="group block py-6"
+                >
+                  <span className="font-display text-3xl font-extrabold text-white transition-colors group-hover:text-cyan-300">
+                    {brand.name}
+                  </span>
+                  <span className="mt-2 block max-w-md text-[0.9375rem] leading-7 text-slate-400">
+                    {brand.description}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
-      {loading ? (
-        <p role="status" className="mt-7 text-sm text-slate-400">
-          Đang tải các nhánh của Ốc…
-        </p>
-      ) : error ? (
-        <p role="status" className="mt-7 text-sm text-slate-400">
-          Danh mục đang được cập nhật.
-        </p>
-      ) : featured.length ? (
-        <div className="mt-8 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-          {featured.map((brand) => (
-            <BrandCard key={brand.id} brand={brand} compact />
-          ))}
-        </div>
-      ) : (
-        <p className="mt-7 text-sm text-slate-400">
-          Các nhánh sẽ sớm được giới thiệu tại đây.
-        </p>
-      )}
     </section>
   );
 }

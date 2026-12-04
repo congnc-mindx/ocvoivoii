@@ -1,17 +1,17 @@
 // src/pages/Rules.jsx
 import { useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import {
-  ArrowRight,
-  Check,
-  ChevronDown,
-  Info,
-  ShieldCheck,
-} from "lucide-react";
+import { Check, ChevronDown, Info } from "lucide-react";
 import PageLayout from "../PageLayout";
 import { tournamentRules } from "../../data/tournamentRules";
 
 const orderedRules = [...tournamentRules].sort((a, b) => a.order - b.order);
+
+const tabHints = {
+  general: "Dành cho mọi người",
+  "five-v-five": "Giải 5v5",
+  "one-v-one": "Giải 1v1",
+};
 
 export default function Rules() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -74,7 +74,7 @@ export default function Rules() {
       <div
         role="tablist"
         aria-label="Nhóm quy chế giải đấu"
-        className="mb-7 grid gap-2 rounded-2xl border border-white/10 bg-slate-900/70 p-2 md:grid-cols-3"
+        className="mb-8 grid gap-1 rounded-xl border border-white/10 p-1 md:grid-cols-3"
       >
         {orderedRules.map((rule, index) => (
           <button
@@ -90,18 +90,14 @@ export default function Rules() {
             tabIndex={activeRule.id === rule.id ? 0 : -1}
             onClick={() => selectTab(rule.id)}
             onKeyDown={(event) => handleTabKeyDown(event, index)}
-            className={`rounded-xl px-4 py-4 text-left text-sm font-bold transition md:text-center ${
+            className={`rounded-lg px-4 py-3 text-left text-[0.9375rem] font-semibold transition md:text-center ${
               activeRule.id === rule.id
-                ? "bg-purple-500/20 text-purple-100 ring-1 ring-purple-400/40"
+                ? "bg-white/[0.07] text-white shadow-[inset_0_-2px_0_var(--primary)]"
                 : "text-slate-400 hover:bg-white/5 hover:text-white"
             }`}
           >
-            <span className="mb-1 block text-xs font-medium opacity-75">
-              {index === 0
-                ? "Dành cho mọi người"
-                : index === 1
-                  ? "Giải 5v5"
-                  : "Giải 1v1"}
+            <span className="mb-0.5 block text-xs font-normal text-slate-400">
+              {tabHints[rule.id] ?? rule.label}
             </span>
             {rule.label}
           </button>
@@ -121,28 +117,25 @@ export default function Rules() {
           {rule.id === activeRule.id && (
             <div className="grid items-start gap-6 lg:grid-cols-[1fr_300px]">
               <div className="min-w-0">
-                <div className="glass-panel p-6 sm:p-8">
-                  <span className="icon-tile">
-                    <ShieldCheck aria-hidden="true" className="h-6 w-6" />
-                  </span>
-                  <h2 className="mt-5 text-2xl font-black text-white sm:text-3xl">
+                <div>
+                  <h2 className="section-title">
                     {rule.title}
                   </h2>
-                  <p className="mt-4 text-sm leading-8 text-slate-400">
+                  <p className="mt-3 max-w-[62ch] leading-8 text-slate-300">
                     {rule.description}
                   </p>
-                  <div className="mt-6 flex items-start gap-3 rounded-xl border border-cyan-400/20 bg-cyan-400/5 p-4">
+                  <div className="notice mt-6 flex items-start gap-3">
                     <Info
                       aria-hidden="true"
                       className="mt-0.5 h-5 w-5 shrink-0 text-cyan-300"
                     />
-                    <p className="text-sm leading-7 text-slate-300">
+                    <p>
                       {rule.notice}
                     </p>
                   </div>
                 </div>
 
-                <div className="mt-5 space-y-3">
+                <div className="mt-8 space-y-3">
                   {rule.sections.map((section, index) => {
                     const key = `${rule.id}-${section.id}`;
                     const initiallyOpen = index === 0;
@@ -163,14 +156,14 @@ export default function Rules() {
                             className="flex w-full items-center justify-between gap-4 px-5 py-5 text-left font-bold text-white transition hover:bg-white/5 sm:px-6"
                           >
                             <span className="flex items-center gap-3">
-                              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-purple-500/15 text-xs text-purple-200">
+                              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-white/15 text-sm text-cyan-300 tabular-nums">
                                 {index + 1}
                               </span>
                               {section.title}
                             </span>
                             <ChevronDown
                               aria-hidden="true"
-                              className={`h-5 w-5 shrink-0 text-slate-400 transition-transform ${isOpen ? "rotate-180" : ""}`}
+                              className={`h-5 w-5 shrink-0 text-slate-400 transition-transform motion-reduce:transition-none ${isOpen ? "rotate-180" : ""}`}
                             />
                           </button>
                         </h3>
@@ -187,9 +180,9 @@ export default function Rules() {
                               <li key={item} className="flex items-start gap-3">
                                 <Check
                                   aria-hidden="true"
-                                  className="mt-1 h-4 w-4 shrink-0 text-cyan-300"
+                                  className="mt-1.5 h-4 w-4 shrink-0 text-cyan-300"
                                 />
-                                <span className="text-sm leading-7 text-slate-300">
+                                <span className="leading-7 text-slate-300">
                                   {item}
                                 </span>
                               </li>
@@ -218,9 +211,8 @@ export default function Rules() {
                 </dl>
                 <Link to="/register" className="btn-primary mt-6 w-full">
                   Đăng ký tham gia
-                  <ArrowRight aria-hidden="true" className="h-4 w-4" />
                 </Link>
-                <p className="mt-4 text-xs leading-6 text-slate-400">
+                <p className="mt-4 text-sm leading-6 text-slate-400">
                   Ban tổ chức sẽ liên hệ để xác nhận suất và nội dung giải phù
                   hợp.
                 </p>
